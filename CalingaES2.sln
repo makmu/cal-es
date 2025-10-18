@@ -2,6 +2,8 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Api", "Api\Api.csproj", "{D3D57F8F-5D60-4D69-A9F6-44B5C7D3E7DD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventStore", "EventStore\EventStore.csproj", "{C3E60605-07AB-4B78-AF27-C9D3D03CE010}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +14,9 @@ Global
 		{D3D57F8F-5D60-4D69-A9F6-44B5C7D3E7DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D3D57F8F-5D60-4D69-A9F6-44B5C7D3E7DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D3D57F8F-5D60-4D69-A9F6-44B5C7D3E7DD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -34,6 +34,11 @@ public class EventService : IEventService
         return new MongoEventContext(filter, events, _client, _events, _counters);
     }
 
+    public async Task<List<Event>> GetEventsAsync(FilterDefinition<Event> filter)
+    {
+        return await _events.Find(filter).SortBy(e => e.GlobalPosition).ToListAsync();
+    }
+
     public async IAsyncEnumerable<Event> WatchEventsAsync(CancellationToken cancellationToken = default)
     {
         var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<Event>>()

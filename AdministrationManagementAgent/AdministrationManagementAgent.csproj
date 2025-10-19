@@ -9,6 +9,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\AgentBase\AgentBase.csproj" />
+      <ProjectReference Include="..\Deserialization\Deserialization.csproj" />
       <ProjectReference Include="..\EventStore\EventStore.csproj" />
       <ProjectReference Include="..\Events\Events.csproj" />
     </ItemGroup>

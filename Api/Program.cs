@@ -1,4 +1,6 @@
 using AdministrationProjector;
+using AgentBase;
+using Deserialization;
 using Events;
 using EventStore;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,7 +25,8 @@ builder.Services.AddSingleton<EventService>(_ =>
 // Add AdministrationManagementAgent settings
 builder.Services.AddSingleton<AdministrationManagementAgentSettings>(_ =>
 {
-    var settings = builder.Configuration.GetSection("AdministrationManagementAgent").Get<AdministrationManagementAgentSettings>();
+    var settings = builder.Configuration.GetSection("AdministrationManagementAgent")
+        .Get<AdministrationManagementAgentSettings>();
     return settings!;
 });
 
@@ -86,7 +89,8 @@ app.MapPost("/organizations/add", async ([FromBody] OrganizationDto orga, [FromS
     .WithName("AddOrganization");
 
 app.MapGet("/organizations/query",
-    async ([FromServices] AdministrationManagementService service) => Results.Ok((object?)await service.GetOrganizationsAsync()));
+    async ([FromServices] AdministrationManagementService service) =>
+    Results.Ok((object?)await service.GetOrganizationsAsync()));
 
 app.MapPost("/teams/add", async ([FromBody] TeamDto team, [FromServices] EventService es) =>
     {
@@ -108,7 +112,8 @@ app.MapPost("/teams/add", async ([FromBody] TeamDto team, [FromServices] EventSe
                 id = team.OrganizationId
             });
         }
-        if(context.Events.Any(x => x.Name == "TeamAdded"))
+
+        if (context.Events.Any(x => x.Name == "TeamAdded"))
         {
             return Results.Conflict(new
             {
@@ -121,8 +126,176 @@ app.MapPost("/teams/add", async ([FromBody] TeamDto team, [FromServices] EventSe
         return Results.Ok();
     })
     .WithName("AddTeam");
+
+app.MapPost("/projects/add", async ([FromBody] ProjectDto project, [FromServices] EventService es) =>
+{
+    if (string.IsNullOrEmpty(project.ReferenceLanguage))
+    {
+        return Results.BadRequest(new
+        {
+            error = "Reference language is required",
+        });
+    }
+
+    var context = await es.GetContextAsync(
+        Builders<Event>.Filter.Or(
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(TeamAdded)),
+                Builders<Event>.Filter.Eq(e => e.Id, project.TeamId)),
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(ProjectAdded)),
+                Builders<Event>.Filter.Eq("Data.TeamAddedId", project.TeamId),
+                Builders<Event>.Filter.Eq("Data.Name", project.Name))));
+
+    if (!context.Events.Any(x => x.Id == project.TeamId && x.Name == "TeamAdded"))
+    {
+        return Results.NotFound(new
+        {
+            error = "Team not found",
+            id = project.TeamId
+        });
+    }
+
+    if (context.Events.Any(x => x.Name == "ProjectAdded"))
+    {
+        return Results.Conflict(new
+        {
+            error = "Project with this name already added to this team",
+            name = project.Name
+        });
+    }
+
+    await context.AppendAsync(new ProjectAdded(project.Name, project.TeamId), project.Id);
+    return Results.Ok();
+});
+
+app.MapPost("/keys/add", async ([FromBody] KeyDto key, [FromServices] EventService es) =>
+{
+    var context = await es.GetContextAsync(
+        Builders<Event>.Filter.Or(
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(ProjectAdded)),
+                Builders<Event>.Filter.Eq(e => e.Id, key.ProjectId)),
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(KeyAdded)),
+                Builders<Event>.Filter.Eq("Data.ProjectAddedId", key.ProjectId))));
+
+    if (!context.Events.Any(x => x.Id == key.ProjectId && x.Name == "ProjectAdded"))
+    {
+        return Results.NotFound(new
+        {
+            error = "Project not found",
+            id = key.ProjectId
+        });
+    }
+
+    const int maxKeysPerProject = 3;
+    var keyAddedEvents = context.Events.Where(x => x.Name == "KeyAdded").ToList();
+    if (keyAddedEvents.Count >= maxKeysPerProject)
+    {
+        return Results.Conflict(new
+            {
+                error = "Max. number of keys reached",
+                max = maxKeysPerProject
+            }
+        );
+    }
+
+    var deserialized = keyAddedEvents.Select(x => x.Deserialize<KeyAdded>()).ToList();
+    if (deserialized.Any(x => x.Key == key.Key))
+    {
+        return Results.Conflict(new
+        {
+            error = "Key with this name already added to this project",
+            key = key.Key
+        });
+    }
+
+    await context.AppendAsync(new KeyAdded(key.Key, key.ProjectId), key.Id);
+    return Results.Ok();
+});
+
+app.MapPost("/language/add", async ([FromBody] ProjectLanguageDto language, [FromServices] EventService es) =>
+{
+    var context = await es.GetContextAsync(
+        Builders<Event>.Filter.Or(
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(ProjectAdded)),
+                Builders<Event>.Filter.Eq(e => e.Id, language.ProjectId)),
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(LanguageAddedToProject)),
+                Builders<Event>.Filter.Eq("Data.ProjectAddedId", language.ProjectId),
+                Builders<Event>.Filter.Eq("Data.Language", language.Language))));
+
+    if (!context.Events.Any(x => x.Id == language.ProjectId && x.Name == nameof(ProjectAdded)))
+    {
+        return Results.NotFound(new
+        {
+            error = "Project not found",
+            id = language.ProjectId
+        });
+    }
+
+    if (context.Events.Any(x => x.Name == nameof(LanguageAddedToProject)))
+    {
+        return Results.Conflict(new
+        {
+            error = "Language already added to this project",
+            key = language.Language
+        });
+    }
+
+    await context.AppendAsync(new LanguageAddedToProject(language.Language, language.ProjectId));
+    return Results.Ok();
+});
+
+app.MapPost("/translate", async ([FromBody] TranslationDto translation, [FromServices] EventService es) =>
+{
+    // Please note: an alternative to fetching the project id in a first query would be to have the API client provide the project id in the DTO
+    var keyAddedEvents = await es.GetEventsAsync(Builders<Event>.Filter.And(
+            Builders<Event>.Filter.Eq(e => e.Name, nameof(KeyAdded)),
+            Builders<Event>.Filter.Eq(e => e.Id, translation.KeyId))
+    );
+    var projectId = keyAddedEvents.FirstOrDefault()?.Deserialize<KeyAdded>().ProjectAddedId;
+    if (projectId == null)
+    {
+        return Results.NotFound(new
+        {
+            error = "Project not found for key",
+            keyId = translation.KeyId 
+        });
+    }
+
+    var context = await es.GetContextAsync(
+        Builders<Event>.Filter.Or(
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(KeyAdded)),
+                Builders<Event>.Filter.Eq(e => e.Id, translation.KeyId)),
+            Builders<Event>.Filter.And(
+                Builders<Event>.Filter.Eq(e => e.Name, nameof(LanguageAddedToProject)),
+                Builders<Event>.Filter.Eq("Data.ProjectAddedId", projectId),
+                Builders<Event>.Filter.Eq("Data.Language", translation.Language))));
+
+    if (context.Events.All(x => x.Name != nameof(LanguageAddedToProject)))
+    {
+        return Results.Conflict(new
+        {
+            error = "Language not found in project",
+            key = translation.Language
+        });
+    }
+
+    await context.AppendAsync(new KeyTranslated(translation.KeyId, translation.Language, translation.Text));
+    return Results.Ok();
+});
 app.Run();
 
 public record OrganizationDto(Guid Id, string Name);
 
 public record TeamDto(Guid Id, Guid OrganizationId, string Name);
+
+public record ProjectDto(Guid Id, Guid TeamId, string Name, string ReferenceLanguage);
+
+public record ProjectLanguageDto(Guid ProjectId, string Language);
+public record KeyDto(Guid Id, Guid ProjectId, string Key, string? ReferenceTranslation);
+public record TranslationDto(Guid KeyId, string Language, string Text);

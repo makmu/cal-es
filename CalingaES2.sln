@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Events", "Events\Events.csp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgentBase", "AgentBase\AgentBase.csproj", "{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Deserialization", "Deserialization\Deserialization.csproj", "{3FCA121B-7E0C-44E1-9FB5-658D399193CD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -38,6 +40,10 @@ Global
 		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3FCA121B-7E0C-44E1-9FB5-658D399193CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3FCA121B-7E0C-44E1-9FB5-658D399193CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3FCA121B-7E0C-44E1-9FB5-658D399193CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3FCA121B-7E0C-44E1-9FB5-658D399193CD}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{2F87FB80-2EB9-4D39-9B5A-36B1E6764164} = {41F36978-E06E-469F-B287-3CB7F8FD2150}

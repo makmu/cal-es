@@ -2,7 +2,7 @@ using Events;
 using EventStore;
 using MongoDB.Bson.Serialization;
 
-namespace AgentBase;
+namespace Deserialization;
 
 public static class EventDeserialization
 {
@@ -11,9 +11,14 @@ public static class EventDeserialization
         switch (evt.Name)
         {
             case nameof(OrganizationAdded):
-                return BsonSerializer.Deserialize<OrganizationAdded>(evt.Data);
+                return Deserialize<OrganizationAdded>(evt);
             default:
                 return null;
         }
+    }
+
+    public static T Deserialize<T>(this Event evt)
+    {
+        return BsonSerializer.Deserialize<T>(evt.Data);
     }
 }

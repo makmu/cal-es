@@ -1,5 +1,8 @@
+using AdministrationProjector;
+using Events;
 using EventStore;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi.Models;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -16,6 +19,18 @@ builder.Services.AddSingleton<EventService>(_ =>
     var settings = builder.Configuration.GetSection("EventStore").Get<EventStoreSettings>();
     return new EventService(settings!);
 });
+
+// Add AdministrationManagementAgent settings
+builder.Services.AddSingleton<AdministrationManagementAgentSettings>(_ =>
+{
+    var settings = builder.Configuration.GetSection("AdministrationManagementAgent").Get<AdministrationManagementAgentSettings>();
+    return settings!;
+});
+
+builder.Services.AddSingleton<AdministrationManagementService>();
+
+// Add background event processor worker
+builder.Services.AddHostedService<AdministrationProjector.AdministrationProjector>();
 
 // Add services to the container.
 builder.Services.AddEndpointsApiExplorer();
@@ -44,14 +59,14 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/events/query", async (EventService es) =>
+app.MapGet("/events/query", async ([FromServices] EventService es) =>
     {
         var context = await es.GetContextAsync(Builders<Event>.Filter.Empty);
         return Results.Ok(context.Events);
     })
     .WithName("GetEvents");
 
-app.MapPost("/organizations/add", async (OrganizationDto orga, EventService es) =>
+app.MapPost("/organizations/add", async ([FromBody] OrganizationDto orga, [FromServices] EventService es) =>
     {
         var context = await es.GetContextAsync(Builders<Event>.Filter.And(
             Builders<Event>.Filter.Eq(e => e.Name, nameof(OrganizationAdded)),
@@ -70,7 +85,10 @@ app.MapPost("/organizations/add", async (OrganizationDto orga, EventService es) 
     })
     .WithName("AddOrganization");
 
-app.MapPost("/teams/add", async (TeamDto team, EventService es) =>
+app.MapGet("/organizations/query",
+    async ([FromServices] AdministrationManagementService service) => Results.Ok((object?)await service.GetOrganizationsAsync()));
+
+app.MapPost("/teams/add", async ([FromBody] TeamDto team, [FromServices] EventService es) =>
     {
         var context = await es.GetContextAsync(
             Builders<Event>.Filter.Or(
@@ -107,8 +125,4 @@ app.Run();
 
 public record OrganizationDto(Guid Id, string Name);
 
-public record OrganizationAdded(string Name);
-
 public record TeamDto(Guid Id, Guid OrganizationId, string Name);
-
-public record TeamAdded(string Name, Guid OrganizationAddedId);

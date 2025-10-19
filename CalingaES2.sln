@@ -4,6 +4,14 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Api", "Api\Api.csproj", "{D
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventStore", "EventStore\EventStore.csproj", "{C3E60605-07AB-4B78-AF27-C9D3D03CE010}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Agents", "Agents", "{41F36978-E06E-469F-B287-3CB7F8FD2150}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdministrationManagementAgent", "AdministrationManagementAgent\AdministrationManagementAgent.csproj", "{2F87FB80-2EB9-4D39-9B5A-36B1E6764164}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Events", "Events\Events.csproj", "{B1114047-23D7-48D3-B8BD-DCAB8BEFD61F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgentBase", "AgentBase\AgentBase.csproj", "{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +26,20 @@ Global
 		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C3E60605-07AB-4B78-AF27-C9D3D03CE010}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2F87FB80-2EB9-4D39-9B5A-36B1E6764164}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2F87FB80-2EB9-4D39-9B5A-36B1E6764164}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2F87FB80-2EB9-4D39-9B5A-36B1E6764164}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2F87FB80-2EB9-4D39-9B5A-36B1E6764164}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1114047-23D7-48D3-B8BD-DCAB8BEFD61F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1114047-23D7-48D3-B8BD-DCAB8BEFD61F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1114047-23D7-48D3-B8BD-DCAB8BEFD61F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1114047-23D7-48D3-B8BD-DCAB8BEFD61F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C136BCDB-16E5-4DCC-A80F-3BA9CCD2C3D1}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{2F87FB80-2EB9-4D39-9B5A-36B1E6764164} = {41F36978-E06E-469F-B287-3CB7F8FD2150}
 	EndGlobalSection
 EndGlobal

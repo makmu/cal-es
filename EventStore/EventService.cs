@@ -1,4 +1,3 @@
-using MongoDB.Bson;
 using MongoDB.Driver;
 
 namespace EventStore;
@@ -34,70 +33,28 @@ public class EventService : IEventService
         var events = await _events.Find(filter).SortBy(e => e.GlobalPosition).ToListAsync();
         return new MongoEventContext(filter, events, _client, _events, _counters);
     }
-}
 
-public class MongoEventContext(
-    FilterDefinition<Event> filterDefinition,
-    List<Event> events,
-    MongoClient client,
-    IMongoCollection<Event> eventCollection,
-    IMongoCollection<Counter> counterCollection)
-    : IEventContext
-{
-    public List<Event> Events => events;
-
-    public async Task AppendAsync<T>(T @event, Guid? id = null) where T : class
+    public async IAsyncEnumerable<Event> WatchEventsAsync(CancellationToken cancellationToken = default)
     {
-        using var session = await client.StartSessionAsync();
-        session.StartTransaction();
+        var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<Event>>()
+            .Match(change => change.OperationType == ChangeStreamOperationType.Insert);
 
-        try
+        var options = new ChangeStreamOptions
         {
-            var contextGlobalPosition = Events.LastOrDefault()?.GlobalPosition ?? 0;
-
-            var lastEvent = await eventCollection.Find(filterDefinition).SortByDescending(e => e.GlobalPosition)
-                .FirstOrDefaultAsync();
-
-            if (lastEvent?.GlobalPosition > contextGlobalPosition)
-            {
-                throw new InvalidOperationException("Event context changed");
-            }
-
-            // Context not changed and still valid, proceed with insert
-            var bsonDocument = @event.ToBsonDocument();
-
-            var evt = new Event
-            {
-                Id = id ?? Guid.NewGuid(),
-                Name = @event.GetType().Name,
-                Timestamp = DateTime.UtcNow,
-                Data = bsonDocument,
-                GlobalPosition = await GetNextGlobalPositionAsync(session)
-            };
-
-            await eventCollection.InsertOneAsync(session, evt);
-
-            // Commit the transaction
-            await session.CommitTransactionAsync();
-        }
-        catch
-        {
-            await session.AbortTransactionAsync();
-            throw;
-        }
-    }
-
-    private async Task<long> GetNextGlobalPositionAsync(IClientSessionHandle session)
-    {
-        var filter = Builders<Counter>.Filter.Eq(c => c.Id, "GlobalPosition");
-        var update = Builders<Counter>.Update.Inc(c => c.Sequence, 1);
-        var options = new FindOneAndUpdateOptions<Counter>
-        {
-            ReturnDocument = ReturnDocument.After,
-            IsUpsert = true
+            FullDocument = ChangeStreamFullDocumentOption.Default
         };
 
-        var counter = await counterCollection.FindOneAndUpdateAsync(session, filter, update, options);
-        return counter.Sequence;
+        using var cursor = await _events.WatchAsync(pipeline, options, cancellationToken);
+
+        while (await cursor.MoveNextAsync(cancellationToken))
+        {
+            foreach (var change in cursor.Current)
+            {
+                if (change.FullDocument != null)
+                {
+                    yield return change.FullDocument;
+                }
+            }
+        }
     }
 }

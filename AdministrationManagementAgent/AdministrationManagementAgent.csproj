@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>AdministrationProjector</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\AgentBase\AgentBase.csproj" />
+      <ProjectReference Include="..\EventStore\EventStore.csproj" />
+      <ProjectReference Include="..\Events\Events.csproj" />
+    </ItemGroup>
+
+</Project>

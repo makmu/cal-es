@@ -1,5 +1,5 @@
 using AgentBase;
 
-namespace AdministrationProjector;
+namespace AdministrationManagementAgent;
 
 public class AdministrationManagementAgentSettings : AgentSettingsBase;

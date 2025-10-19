@@ -1,6 +1,6 @@
 using MongoDB.Driver;
 
-namespace AdministrationProjector;
+namespace AdministrationManagementAgent;
 
 public class AdministrationManagementService
 {

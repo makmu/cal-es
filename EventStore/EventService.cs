@@ -1,3 +1,4 @@
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 
 namespace EventStore;
@@ -38,7 +39,12 @@ public class EventService : IEventService
     {
         return await _events.Find(filter).SortBy(e => e.GlobalPosition).ToListAsync();
     }
-
+    
+    public async Task<Event<T>> GetEventByIdAsync<T>(Guid id) where T : class
+    {
+        return new Event<T>(await _events.Find(x => x.Id == id).SingleAsync());
+    }
+    
     public async IAsyncEnumerable<Event> WatchEventsAsync(CancellationToken cancellationToken = default)
     {
         var pipeline = new EmptyPipelineDefinition<ChangeStreamDocument<Event>>()

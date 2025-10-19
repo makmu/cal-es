@@ -5,7 +5,7 @@ using EventStore;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 
-namespace AdministrationProjector;
+namespace AdministrationManagementAgent;
 
 public class AdministrationProjector : EventProjectorBase<AdministrationManagementAgentSettings>
 {

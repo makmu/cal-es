@@ -7,8 +7,8 @@ namespace AgentBase;
 
 public abstract class EventProjectorBase<TSettings> : BackgroundService where TSettings : AgentSettingsBase
 {
-    private readonly ILogger<EventProjectorBase<TSettings>> _logger;
-    private readonly EventService _eventService;
+    protected readonly ILogger<EventProjectorBase<TSettings>> Logger;
+    protected readonly EventService EventService;
     private readonly IMongoCollection<AgentState> _state;
     protected readonly IMongoDatabase Database;
 
@@ -18,8 +18,8 @@ public abstract class EventProjectorBase<TSettings> : BackgroundService where TS
         var client = new MongoClient(settings.ConnectionString);
         Database = client.GetDatabase(settings.DatabaseName);
         _state = Database.GetCollection<AgentState>("_AgentState");
-        _logger = logger;
-        _eventService = eventService;
+        Logger = logger;
+        EventService = eventService;
     }
 
     private async Task<long> ResumeGlobalPositionAsync()
@@ -32,21 +32,22 @@ public abstract class EventProjectorBase<TSettings> : BackgroundService where TS
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Event Processor Worker starting...");
+        Logger.LogInformation("Event Processor Worker starting...");
 
         var globalPosition = await ResumeGlobalPositionAsync();
 
-        var context = await _eventService.GetContextAsync(Builders<Event>.Filter.Gt("GlobalPosition", globalPosition));
+        var context = await EventService.GetContextAsync(Builders<Event>.Filter.Gt("GlobalPosition", globalPosition));
         foreach (var @event in context.Events)
         {
             await ProcessEventAsync(@event, stoppingToken);
+            await UpdateAgentStateAsync(@event);
         }
 
         try
         {
-            await foreach (var @event in _eventService.WatchEventsAsync(stoppingToken))
+            await foreach (var @event in EventService.WatchEventsAsync(stoppingToken))
             {
-                _logger.LogInformation(
+                Logger.LogInformation(
                     "Processing event: {EventName} (ID: {EventId}, GlobalPosition: {GlobalPosition})",
                     @event.Name,
                     @event.Id,
@@ -58,11 +59,11 @@ public abstract class EventProjectorBase<TSettings> : BackgroundService where TS
         }
         catch (OperationCanceledException)
         {
-            _logger.LogInformation("Event Processor Worker stopping due to cancellation...");
+            Logger.LogInformation("Event Processor Worker stopping due to cancellation...");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error in Event Processor Worker");
+            Logger.LogError(ex, "Error in Event Processor Worker");
             throw;
         }
     }

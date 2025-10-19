@@ -1,5 +1,6 @@
-using AdministrationProjector;
+using AdministrationManagementAgent;
 using AgentBase;
+using ConsumerAgent;
 using Deserialization;
 using Events;
 using EventStore;
@@ -30,10 +31,21 @@ builder.Services.AddSingleton<AdministrationManagementAgentSettings>(_ =>
     return settings!;
 });
 
-builder.Services.AddSingleton<AdministrationManagementService>();
+// Add ConsumerAgent settings
+builder.Services.AddSingleton<ConsumerAgentSettings>(_ =>
+{
+    var settings = builder.Configuration.GetSection("ConsumerAgent")
+        .Get<ConsumerAgentSettings>();
+    return settings!;
+});
 
-// Add background event processor worker
-builder.Services.AddHostedService<AdministrationProjector.AdministrationProjector>();
+// Add background event processor projectors
+builder.Services.AddHostedService<AdministrationProjector>();
+builder.Services.AddHostedService<ConsumerProjector>();
+
+// Add agent services
+builder.Services.AddSingleton<AdministrationManagementService>();
+builder.Services.AddSingleton<ConsumerService>();
 
 // Add services to the container.
 builder.Services.AddEndpointsApiExplorer();
@@ -202,7 +214,7 @@ app.MapPost("/keys/add", async ([FromBody] KeyDto key, [FromServices] EventServi
     }
 
     var deserialized = keyAddedEvents.Select(x => x.Deserialize<KeyAdded>()).ToList();
-    if (deserialized.Any(x => x.Key == key.Key))
+    if (deserialized.Any(x => x.Data.Key == key.Key))
     {
         return Results.Conflict(new
         {
@@ -253,16 +265,16 @@ app.MapPost("/translate", async ([FromBody] TranslationDto translation, [FromSer
 {
     // Please note: an alternative to fetching the project id in a first query would be to have the API client provide the project id in the DTO
     var keyAddedEvents = await es.GetEventsAsync(Builders<Event>.Filter.And(
-            Builders<Event>.Filter.Eq(e => e.Name, nameof(KeyAdded)),
-            Builders<Event>.Filter.Eq(e => e.Id, translation.KeyId))
+        Builders<Event>.Filter.Eq(e => e.Name, nameof(KeyAdded)),
+        Builders<Event>.Filter.Eq(e => e.Id, translation.KeyId))
     );
-    var projectId = keyAddedEvents.FirstOrDefault()?.Deserialize<KeyAdded>().ProjectAddedId;
+    var projectId = keyAddedEvents.FirstOrDefault()?.Deserialize<KeyAdded>().Data.ProjectAddedId;
     if (projectId == null)
     {
         return Results.NotFound(new
         {
             error = "Project not found for key",
-            keyId = translation.KeyId 
+            keyId = translation.KeyId
         });
     }
 
@@ -288,6 +300,15 @@ app.MapPost("/translate", async ([FromBody] TranslationDto translation, [FromSer
     await context.AppendAsync(new KeyTranslated(translation.KeyId, translation.Language, translation.Text));
     return Results.Ok();
 });
+
+app.MapGet("/translations/{organizationName}/{teamName}/{projectName}/{languageName}",
+    async ([FromRoute] string organizationName,
+            [FromRoute] string teamName,
+            [FromRoute] string projectName,
+            [FromRoute] string languageName,
+            [FromServices] ConsumerService service) =>
+        Results.Ok((await service.GetTranslations(organizationName, teamName,  projectName, languageName)).ToJson()));
+
 app.Run();
 
 public record OrganizationDto(Guid Id, string Name);
@@ -297,5 +318,7 @@ public record TeamDto(Guid Id, Guid OrganizationId, string Name);
 public record ProjectDto(Guid Id, Guid TeamId, string Name, string ReferenceLanguage);
 
 public record ProjectLanguageDto(Guid ProjectId, string Language);
+
 public record KeyDto(Guid Id, Guid ProjectId, string Key, string? ReferenceTranslation);
+
 public record TranslationDto(Guid KeyId, string Language, string Text);

@@ -13,6 +13,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\AdministrationManagementAgent\AdministrationManagementAgent.csproj" />
+      <ProjectReference Include="..\ConsumerAgent\ConsumerAgent.csproj" />
       <ProjectReference Include="..\EventStore\EventStore.csproj" />
       <ProjectReference Include="..\Events\Events.csproj" />
     </ItemGroup>

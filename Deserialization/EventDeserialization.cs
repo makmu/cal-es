@@ -11,14 +11,9 @@ public static class EventDeserialization
         switch (evt.Name)
         {
             case nameof(OrganizationAdded):
-                return Deserialize<OrganizationAdded>(evt);
+                return new Event<OrganizationAdded>(evt);
             default:
                 return null;
         }
-    }
-
-    public static T Deserialize<T>(this Event evt)
-    {
-        return BsonSerializer.Deserialize<T>(evt.Data);
     }
 }
